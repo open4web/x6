@@ -13,7 +13,7 @@ import Box from "@mui/material/Box";
 import Typography from "@mui/material/Typography";
 import LoginTabs from './LoginTabs';
 import {LoginInput, LoginSubmitResult} from "./types";
-import {useCartContext} from "../../dataProvider/MyCartProvider";
+import {usePosSession} from "../../dataProvider/MyCartProvider";
 import AppearanceMenu from "../../layout/AppearanceMenu";
 import {playPosSound} from "../../utils/touchSound";
 import {takeLoginPending} from "./rememberLogin";
@@ -25,7 +25,7 @@ const Login = () => {
     const login = useLogin();
     const location = useLocation();
     const translate = useTranslate();
-    const { setLoginStep } = useCartContext();
+    const { setLoginStep } = usePosSession();
 
     const loadingRef = useRef(false);
     const submitLogin = (auth: LoginInput): Promise<LoginSubmitResult> => {

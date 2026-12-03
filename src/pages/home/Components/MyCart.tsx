@@ -6,8 +6,8 @@ import TextField from '@mui/material/TextField';
 import Divider from '@mui/material/Divider';
 import Slide from "@mui/material/Slide";
 import {TransitionProps} from "@mui/material/transitions";
-import PaymentDialog from "../../../common/PaymentDialog";
-import {useCartContext} from "../../../dataProvider/MyCartProvider";
+import {AfterOpen} from "../../../common/AfterOpen";
+import {useCartLines, usePosChrome, usePosSession} from "../../../dataProvider/MyCartProvider";
 import {useFetchData} from "../../../common/FetchData";
 import {CartItem, MyCartProps} from "../../../common/types";
 import {FormatDate} from "../../../common/MyDatetime";
@@ -18,7 +18,8 @@ import EmojiPeopleIcon from "@mui/icons-material/EmojiPeople";
 import PhoneIphoneIcon from "@mui/icons-material/PhoneIphone";
 import {playPosSound} from "../../../utils/touchSound";
 import NumericKeyboardDialog from "../../../common/NumericKeyboardDialog";
-import TablePicker from "../../../common/TablePicker";
+const PaymentDialog = React.lazy(() => import('../../../common/PaymentDialog'));
+const TablePicker = React.lazy(() => import('../../../common/TablePicker'));
 import {readStoreTables, writeStoreTables} from "../../../utils/storeCache";
 import {SEATS_CHANGED} from "../../../utils/seatHold";
 import {markManualPlateOrdered, releaseUnorderedManualPlate} from "../../../utils/manualPlate";
@@ -150,7 +151,9 @@ export const pickTypes = [
 export default function MyCart({cartItems, setCartItems, comboGroup}: MyCartProps) {
     const translate = useTranslate();
     const [, setSidebarOpen] = useSidebarState();
-    const {setHoldOrders, ready, triggerOrderFly, setDrawerOpen, merchantId} = useCartContext();
+    const {setHoldOrders} = useCartLines();
+    const {ready, merchantId} = usePosSession();
+    const {triggerOrderFly, setDrawerOpen} = usePosChrome();
     const [price, setPrice] = React.useState(0);
     const [openPayChannel, setOpenPayChannel] = React.useState(false);
     const [orderID, setOrderID] = React.useState("");
@@ -367,7 +370,6 @@ export default function MyCart({cartItems, setCartItems, comboGroup}: MyCartProp
     const bindPhone = () => {
         setOpenPhone(true)
         // TODO 查询手机号是否有vip，有则累计积分
-        console.log("查询手机号是否有vip，有则累计积分")
     }
 
     const bindTicket = () => {
@@ -400,12 +402,10 @@ export default function MyCart({cartItems, setCartItems, comboGroup}: MyCartProp
 
     // handleSavePhoneResult
     const handleSavePhoneResult = (value: string) => {
-        console.log("保存的数字是:", value);
         localStorage.setItem("phoneNumber", value);
         refreshMeta();
     };
     const handleSavePeopleResult = (value: string) => {
-        console.log("保存的数字是:", value);
         localStorage.setItem("peopleNumber", value);
         refreshMeta();
         playPosSound('ok');
@@ -444,22 +444,24 @@ export default function MyCart({cartItems, setCartItems, comboGroup}: MyCartProp
 
     function getDialog() {
         return (
-            <PaymentDialog
-                open={openPayChannel}
-                onClose={() => setOpenPayChannel(false)}
-                price={price}
-                orderID={orderID}
-                seat={payMeta.seat}
-                people={payMeta.people}
-                seatNote={payMeta.note}
-                orderCount={orderCount}
-                totalItems={totalItems}
-                estimatedWait={estimatedWait}
-                fetchData={fetchData}
-                setCart={setCartItems}
-                storeId={localStorage.getItem("current_store_id") || ''}
-                remindOnBackdrop
-            />
+            <AfterOpen open={openPayChannel}>
+                <PaymentDialog
+                    open={openPayChannel}
+                    onClose={() => setOpenPayChannel(false)}
+                    price={price}
+                    orderID={orderID}
+                    seat={payMeta.seat}
+                    people={payMeta.people}
+                    seatNote={payMeta.note}
+                    orderCount={orderCount}
+                    totalItems={totalItems}
+                    estimatedWait={estimatedWait}
+                    fetchData={fetchData}
+                    setCart={setCartItems}
+                    storeId={localStorage.getItem("current_store_id") || ''}
+                    remindOnBackdrop
+                />
+            </AfterOpen>
         );
     }
 
@@ -620,12 +622,14 @@ export default function MyCart({cartItems, setCartItems, comboGroup}: MyCartProp
                 />
             </Box>
             <Box>
-                <TablePicker
-                    open={openTicket}
-                    setOpen={setOpenTicket}
-                    storeId={localStorage.getItem('current_store_id') || ''}
-                    onSave={handleSaveResult}
-                />
+                <AfterOpen open={openTicket}>
+                    <TablePicker
+                        open={openTicket}
+                        setOpen={setOpenTicket}
+                        storeId={localStorage.getItem('current_store_id') || ''}
+                        onSave={handleSaveResult}
+                    />
+                </AfterOpen>
                 <NumericKeyboardDialog setOpen={setOpenPeople} open={openPeople} onSave={handleSavePeopleResult}
                                        title={translate('pos.cart.people')} min={1} max={20}/>
                 <MemberSelector
@@ -748,6 +752,7 @@ export default function MyCart({cartItems, setCartItems, comboGroup}: MyCartProp
                 {translate('pos.cart.view_seats')}
             </Button>
             )}
+            <AfterOpen open={openSeatBoard}>
             <TablePicker
                 open={openSeatBoard}
                 setOpen={setOpenSeatBoard}
@@ -766,6 +771,7 @@ export default function MyCart({cartItems, setCartItems, comboGroup}: MyCartProp
                     playPosSound('ok');
                 }}
             />
+            </AfterOpen>
             {getDialog()}
         </Box>
 

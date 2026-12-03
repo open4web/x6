@@ -16,6 +16,7 @@ import VolumeUpIcon from '@mui/icons-material/VolumeUp';
 import VolumeOffIcon from '@mui/icons-material/VolumeOff';
 import {isPosSoundOn, setPosSoundOn} from '../utils/touchSound';
 import {supportedLocales} from '../i18n/locales';
+import {ensurePosCatalog} from '../i18n/t';
 import {themes, ThemeName} from '../themes/themes';
 import {PRODUCT_CARD_STYLES, ProductCardStyle, useProductCardStyle} from './productCardStyle';
 import {ORDER_CARD_STYLES, OrderCardStyle, useOrderCardStyle} from './orderCardStyle';
@@ -296,7 +297,9 @@ export function AppearancePanel() {
                         label={item.name}
                         color={locale === item.locale ? 'primary' : 'default'}
                         variant={locale === item.locale ? 'filled' : 'outlined'}
-                        onClick={() => setLocale(item.locale)}
+                        onClick={() => {
+                            void ensurePosCatalog(item.locale).then(() => setLocale(item.locale));
+                        }}
                     />
                 ))}
             </Box>

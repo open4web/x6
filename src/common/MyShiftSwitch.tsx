@@ -13,7 +13,7 @@ import PlayArrowRoundedIcon from '@mui/icons-material/PlayArrowRounded';
 import WarningAmberRoundedIcon from '@mui/icons-material/WarningAmberRounded';
 import {useTranslate} from 'react-admin';
 import {useFetchData} from './FetchData';
-import {useCartContext} from '../dataProvider/MyCartProvider';
+import {usePosChrome, usePosSession} from '../dataProvider/MyCartProvider';
 import {
     DutyBand,
     clearLocalDuty,
@@ -35,7 +35,8 @@ const BAND_CHROME: Record<DutyBand, {bg: string; hover: string; fg: string; dot:
 
 export default function MyShiftSwitch() {
     const translate = useTranslate();
-    const {merchantId, ready, setReady, startReady, setStartReady, shiftOpen, setShiftOpen} = useCartContext();
+    const {merchantId, ready, setReady, startReady, setStartReady} = usePosSession();
+    const {shiftOpen, setShiftOpen} = usePosChrome();
     const {fetchData} = useFetchData();
     const [elapsedTime, setElapsedTime] = React.useState(0);
     const [confirmOpen, setConfirmOpen] = React.useState(false);

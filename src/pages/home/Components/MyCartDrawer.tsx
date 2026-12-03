@@ -1,7 +1,7 @@
 import * as React from 'react';
 import Drawer from '@mui/material/Drawer';
 import MyCart from "./MyCart";
-import {useCartContext} from "../../../dataProvider/MyCartProvider";
+import {useCartLines, usePosChrome, usePosSession} from "../../../dataProvider/MyCartProvider";
 import {useEffect, useState} from "react";
 import {useFetchData} from "../../../common/FetchData";
 import {ComboGroup} from "../types";
@@ -11,7 +11,9 @@ import {readCombs, useCatalogRefresh, writeCombs} from "../../../utils/catalogCa
 export default function MyCartDrawer() {
     const {fetchData, alertComponent} = useFetchData();
 
-    const { cartItems, setCartItems, drawerOpen, setDrawerOpen, merchantId, ready } = useCartContext();
+    const { cartItems, setCartItems } = useCartLines();
+    const { drawerOpen, setDrawerOpen } = usePosChrome();
+    const { merchantId, ready } = usePosSession();
     const refreshTick = useCatalogRefresh();
     const [comboGroups, setCombs] = useState<ComboGroup[]>(() => readCombs(merchantId)?.data ?? []);
 

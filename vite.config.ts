@@ -5,21 +5,6 @@ import react from '@vitejs/plugin-react';
 
 const appVersion = JSON.parse(fs.readFileSync(path.resolve(__dirname, './package.json'), 'utf-8')).version;
 
-const packages = fs.readdirSync(path.resolve(__dirname, './packages'));
-const aliases = packages.reduce((acc, dirName) => {
-    const packageJson = require(path.resolve(
-        __dirname,
-        './packages',
-        dirName,
-        'package.json'
-    ));
-    acc[packageJson.name] = path.resolve(
-        __dirname,
-        `${path.resolve('./')}/packages/${packageJson.name}/src`
-    );
-    return acc;
-}, {});
-
 // https://vitejs.dev/config/
 // @ts-ignore
 export default defineConfig(({ command, mode }) => {

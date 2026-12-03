@@ -11,7 +11,7 @@ import CircleIcon from '@mui/icons-material/Circle';
 import SignalWifiStatusbar4BarIcon from '@mui/icons-material/SignalWifiStatusbar4Bar';
 import Paper from '@mui/material/Paper';
 import { useFetchData } from './FetchData';
-import { useCartContext } from "../dataProvider/MyCartProvider";
+import { usePosSession } from "../dataProvider/MyCartProvider";
 import {Chip} from "@mui/material";
 import {tPos} from '../i18n/t';
 import {isAbsentPrinterError} from '../utils/requestError';
@@ -29,7 +29,7 @@ export const PrinterTypes = [
 type PrinterPhase = 'loading' | 'ready' | 'absent';
 
 export default function MyPrinter() {
-    const { merchantId } = useCartContext();
+    const { merchantId } = usePosSession();
     // 顺序：选门店 → 核对交接班 → 查打印机。交接班没核对完之前不发打印机请求。
     const shiftChecked = useShiftChecked(merchantId);
     const [anchorEl, setAnchorEl] = React.useState<null | HTMLElement>(null);

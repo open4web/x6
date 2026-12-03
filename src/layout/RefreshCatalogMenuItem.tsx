@@ -3,13 +3,13 @@ import {useTranslate, useUserMenu} from 'react-admin';
 import {ListItemIcon, ListItemText, MenuItem} from '@mui/material';
 import RefreshIcon from '@mui/icons-material/Refresh';
 import {toast} from 'react-toastify';
-import {useCartContext} from '../dataProvider/MyCartProvider';
+import {usePosSession} from '../dataProvider/MyCartProvider';
 import {invalidateCatalog} from '../utils/catalogCache';
 
 const RefreshCatalogMenuItem = React.forwardRef<HTMLLIElement, any>((props, ref) => {
     const translate = useTranslate();
     const {onClose} = useUserMenu();
-    const {merchantId} = useCartContext();
+    const {merchantId} = usePosSession();
 
     const handleClick = (event: React.MouseEvent<HTMLLIElement>) => {
         invalidateCatalog(merchantId);

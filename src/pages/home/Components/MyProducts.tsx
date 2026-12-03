@@ -3,7 +3,8 @@ import {Avatar, Box, Chip, Grid} from '@mui/material';
 import MyCard from "../MyCard";
 import {DetailsProps, MenuData, ProductItem} from "./Type";
 import {useFetchData} from "../../../common/FetchData";
-import {useCartContext} from "../../../dataProvider/MyCartProvider";
+import {useCartLines, usePosSession} from "../../../dataProvider/MyCartProvider";
+import {useStableProductLines} from "../../../dataProvider/cartQty";
 import {GenerateColorFromId} from "../../../utils/randColor";
 import {resolveMenuIconUrl} from "./Icons";
 import {
@@ -40,7 +41,9 @@ function mapsFromMenus(menus: MenuData[]) {
 }
 
 function MyProducts({handleClick, clearCartSignal}: DetailsProps) {
-    const {showProductImage, merchantId} = useCartContext();
+    const {showProductImage, merchantId, ready} = usePosSession();
+    const {cartItems} = useCartLines();
+    const lineMap = useStableProductLines(cartItems);
     const [cardStyle] = useProductCardStyle();
     const catalogTick = useCatalogTick();
     const refreshTick = useCatalogRefresh();
@@ -395,6 +398,9 @@ function MyProducts({handleClick, clearCartSignal}: DetailsProps) {
                                     combIndex={combIndex}
                                     combPrice={0}
                                     combRequestItems={[]}
+                                    lines={lineMap.get(item.id)}
+                                    showProductImage={showProductImage}
+                                    ready={ready}
                                 />
                             </Grid>
                         ))}
@@ -407,4 +413,4 @@ function MyProducts({handleClick, clearCartSignal}: DetailsProps) {
     );
 }
 
-export default MyProducts;
+export default React.memo(MyProducts);

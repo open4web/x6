@@ -2,7 +2,7 @@
 import React from 'react';
 import { Box } from '@mui/material';
 import MemberSelector from './MemberSelector';
-import {useCartContext} from '../dataProvider/MyCartProvider';
+import {usePosChrome} from '../dataProvider/MyCartProvider';
 
 interface Props {
     value: number;
@@ -37,7 +37,7 @@ export default function MemberBalancePay({
                                              setOrderDrawerOpen,
                                              offers,
                                          }: Props) {
-    const {notifyOrderPaid} = useCartContext();
+    const {notifyOrderPaid} = usePosChrome();
     return (
         <CustomTabPanel value={value} index={index}>
             <MemberSelector

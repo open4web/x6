@@ -5,8 +5,24 @@ import {ProductItem} from './Type';
 import {ComboOffer, comboListPrice} from '../../../utils/comboMatch';
 import {findCachedProduct, lookupProductUnitPrice, useCatalogTick} from '../../../utils/catalogCache';
 import {productCardGridXs, useProductCardStyle} from '../../../layout/productCardStyle';
-import {useCartContext} from '../../../dataProvider/MyCartProvider';
+import {useCartLines, usePosSession} from '../../../dataProvider/MyCartProvider';
+import {useStableProductLines} from '../../../dataProvider/cartQty';
 import {tPos} from '../../../i18n/t';
+
+const zeroComboPriceCache = new WeakMap<ProductItem, ProductItem>();
+
+function zeroComboPrice(item: ProductItem): ProductItem {
+    if (item.combPrice === 0) {
+        return item;
+    }
+    const cached = zeroComboPriceCache.get(item);
+    if (cached) {
+        return cached;
+    }
+    const next = {...item, combPrice: 0};
+    zeroComboPriceCache.set(item, next);
+    return next;
+}
 
 type Props = {
     offer: ComboOffer;
@@ -27,7 +43,9 @@ export default function ComboPickBoard({
     clearCartSignal,
     onBack,
 }: Props) {
-    const {merchantId, cartItems} = useCartContext();
+    const {merchantId, showProductImage, ready} = usePosSession();
+    const {cartItems} = useCartLines();
+    const lineMap = useStableProductLines(cartItems);
     const [cardStyle] = useProductCardStyle();
     const dark = useTheme().palette.mode === 'dark';
     useCatalogTick();
@@ -133,7 +151,7 @@ export default function ComboPickBoard({
                         {slot.items.map(item => (
                             <Grid item xs={productCardGridXs(cardStyle, false)} key={`${slot.key}-${item.id}`}>
                                 <MyCard
-                                    item={{...item, combPrice: 0}}
+                                    item={zeroComboPrice(item)}
                                     handleClick={handleClick}
                                     kindName={kindName}
                                     combID={offer.id}
@@ -142,6 +160,9 @@ export default function ComboPickBoard({
                                     combIndex="0"
                                     combPrice={0}
                                     combRequestItems={[]}
+                                    lines={lineMap.get(item.id)}
+                                    showProductImage={showProductImage}
+                                    ready={ready}
                                 />
                             </Grid>
                         ))}

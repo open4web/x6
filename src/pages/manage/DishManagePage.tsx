@@ -25,7 +25,7 @@ import AutoAwesomeIcon from '@mui/icons-material/AutoAwesome';
 import {useNavigate} from 'react-router-dom';
 import {toast} from 'react-toastify';
 import {useFetchData} from '../../common/FetchData';
-import {useCartContext} from '../../dataProvider/MyCartProvider';
+import {usePosSession} from '../../dataProvider/MyCartProvider';
 import {invalidateCatalog} from '../../utils/catalogCache';
 import {tPos} from '../../i18n/t';
 import TouchChipSelect from './components/TouchChipSelect';
@@ -69,7 +69,7 @@ const DEFAULT_CATEGORY = '其他';
 export default function DishManagePage() {
     const navigate = useNavigate();
     const {fetchData, alertComponent} = useFetchData();
-    const {merchantId} = useCartContext();
+    const {merchantId} = usePosSession();
     const storeId = merchantId || localStorage.getItem('current_store_id') || '';
     const [catalog, setCatalog] = React.useState<CatalogLite | null>(null);
     const [loading, setLoading] = React.useState(false);

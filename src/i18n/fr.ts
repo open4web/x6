@@ -1,15 +1,13 @@
 import { TranslationMessages } from 'react-admin';
 import frenchMessages from 'ra-language-french';
-import {posExtra} from './posCatalog';
-import {extraUi} from './extraUi';
+import pos from './catalog/pos/fr.json';
+import extra from './catalog/extra/fr.json';
+import {mergePos} from './mergePos';
 
 const customFrenchMessages: TranslationMessages = {
     ...frenchMessages,
     pos: {
-        ...posExtra.fr,
-        ...extraUi.fr,
-        cart: {...posExtra.fr.cart, ...extraUi.fr.cart},
-        handover: {...posExtra.fr.handover, ...extraUi.fr.handover},
+        ...mergePos(pos, extra),
         search: 'Rechercher',
         configuration: 'Configuration',
         language: 'Langue',

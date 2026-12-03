@@ -1,15 +1,13 @@
 import { TranslationMessages } from 'react-admin';
 
 import chineseMessages from "./chinese";
-import {posExtra} from "./posCatalog";
-import {extraUi} from "./extraUi";
+import pos from "./catalog/pos/zh.json";
+import extra from "./catalog/extra/zh.json";
+import {mergePos} from "./mergePos";
 const customChineseMessages: TranslationMessages = {
     ...chineseMessages,
     pos: {
-        ...posExtra.zh,
-        ...extraUi.zh,
-        cart: {...posExtra.zh.cart, ...extraUi.zh.cart},
-        handover: {...posExtra.zh.handover, ...extraUi.zh.handover},
+        ...mergePos(pos, extra),
         search: '搜索',
         configuration: '主题配置',
         userProfile: '个人中心',
@@ -21,7 +19,7 @@ const customChineseMessages: TranslationMessages = {
             dark: '暗',
         },
         auth: {
-            ...extraUi.zh.auth,
+            ...extra.auth,
             opt_verified: "2FA验证",
             opt_enabled: "2FA启用",
         },

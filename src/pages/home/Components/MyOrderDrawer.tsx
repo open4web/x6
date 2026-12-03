@@ -4,7 +4,7 @@ import Box from "@mui/material/Box";
 import TextField from "@mui/material/TextField";
 import IconButton from "@mui/material/IconButton";
 import MenuItem from "@mui/material/MenuItem";
-import { useCartContext } from "../../../dataProvider/MyCartProvider";
+import { usePosChrome } from "../../../dataProvider/MyCartProvider";
 import MyOrder from "./MyOrder";
 import { orderSaleStatusMap, orderStatusMap } from "../../../common/orderStatus";
 import { payMethodList } from "../../../common/payMethod";
@@ -16,7 +16,7 @@ import SearchOffIcon from '@mui/icons-material/SearchOff';
 import {useTranslate} from 'react-admin';
 
 export default function MyOrderDrawer() {
-    const { orderDrawerOpen, setOrderDrawerOpen, highlightOrderNo } = useCartContext();
+    const { orderDrawerOpen, setOrderDrawerOpen, highlightOrderNo } = usePosChrome();
     const translate = useTranslate();
 
     // 用于触发 MyOrder 重新加载的 key
@@ -80,7 +80,6 @@ export default function MyOrderDrawer() {
 
     const handleSearch = (event: React.ChangeEvent<HTMLInputElement>) => {
         const searchTerm = event.target.value.toUpperCase();
-        console.log("搜索订单:", searchTerm);
         setOrderNo(searchTerm);
         setSaleStatus(-1);
         setSource(-1);
@@ -88,7 +87,6 @@ export default function MyOrderDrawer() {
 
     const handleStatusChange = (event: React.ChangeEvent<HTMLInputElement>) => {
         const selectedStatus = event.target.value;
-        console.log("订单状态:", selectedStatus);
         setStatus(Number(selectedStatus));
         setSaleStatus(-1);
         setSource(-1);
@@ -96,7 +94,6 @@ export default function MyOrderDrawer() {
 
     const handleSaleStatusChange = (event: React.ChangeEvent<HTMLInputElement>) => {
         const selectedStatus = event.target.value;
-        console.log("销售状态:", selectedStatus);
         setSaleStatus(Number(selectedStatus));
         setSource(-1);
         setStatus(-1);
@@ -104,7 +101,6 @@ export default function MyOrderDrawer() {
 
     const handleSourceChange = (event: React.ChangeEvent<HTMLInputElement>) => {
         const selectedStatus = event.target.value;
-        console.log("订单来源:", selectedStatus);
         setSource(Number(selectedStatus));
         setSaleStatus(-1);
     };

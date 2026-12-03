@@ -17,7 +17,7 @@ import {useLogout, useTranslate} from 'react-admin';
 import {useLocation, useNavigate} from 'react-router-dom';
 import {toast} from 'react-toastify';
 import {useFetchData} from './FetchData';
-import {useCartContext} from '../dataProvider/MyCartProvider';
+import {useCartLines, usePosSession} from '../dataProvider/MyCartProvider';
 import {CachedStore, unwrapStoreList, writeStores} from '../utils/storeCache';
 import {readPersistedCart} from '../utils/cartPersist';
 import {canManageStoreAndDishes} from '../utils/posRole';
@@ -61,7 +61,8 @@ export function StoreGate({children}: {children: React.ReactNode}) {
     const logout = useLogout();
     const navigate = useNavigate();
     const location = useLocation();
-    const {merchantId, setMerchantId, setCartItems} = useCartContext();
+    const {merchantId, setMerchantId} = usePosSession();
+    const {setCartItems} = useCartLines();
     const {fetchData} = useFetchData();
     // 重新登录时上一位账号的门店还留在内存里：先清空再渲染子组件，避免旧门店的检查先跑起来。
     const [armed, setArmed] = React.useState(() => !merchantId);

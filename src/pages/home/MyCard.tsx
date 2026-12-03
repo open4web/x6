@@ -4,7 +4,7 @@ import PropsChoose from "./Components/PropsChoose";
 import Box from "@mui/material/Box";
 import {ProductItem} from "./Components/Type";
 import {Fade, Modal} from '@mui/material';
-import {useCartContext} from "../../dataProvider/MyCartProvider";
+import {countLines, ProductLineQty} from "../../dataProvider/cartQty";
 import {useTranslate} from 'react-admin';
 import {ProductCardFace} from "./Components/ProductCardLayouts";
 import {useProductCardStyle} from "../../layout/productCardStyle";
@@ -21,32 +21,26 @@ interface Props {
     combID: string; // 套餐专属的id（其实就是kindId）
     combPrice: number;
     combRequestItems: { id: string; quantity: number }[];
+    lines?: ProductLineQty[];
+    showProductImage: boolean;
+    ready: boolean;
 }
 
 const MyCard = (props: Props) => {
     const translate = useTranslate();
-    const {cartItems, showProductImage, ready} = useCartContext();
     const cardRef = React.useRef<HTMLDivElement>(null);
     const floatSeq = React.useRef(0);
     const [floats, setFloats] = React.useState<number[]>([]);
     const [ring, setRing] = React.useState(0);
     const [cardStyle] = useProductCardStyle();
-    const {item, handleClick, kindName, kindColor, clearCartSignal, backgroundColor, combID} = props;
+    const {item, handleClick, kindName, kindColor, clearCartSignal, backgroundColor, combID, lines, showProductImage, ready} = props;
     // const [expanded, setExpanded] = React.useState(false);
     const [expanded2, setExpanded2] = React.useState(false);
 
 
     const [selectedNames, setSelectedNames] = React.useState<string>('');
 
-    const getItemCountInCart = () => {
-        return cartItems.reduce((count, cartItem) => {
-            return cartItem.id === item.id && cartItem.desc === selectedNames
-                ? count + (cartItem.quantity || 1)
-                : count;
-        }, 0);
-    };
-
-    const [cartCount, setCartCount] = React.useState(getItemCountInCart());
+    const cartCount = countLines(lines, selectedNames);
     const [resetTrigger, setResetTrigger] = React.useState(false);
     // 从 localStorage 获取当前的 uniqueId，如果不存在则初始化为 1
     let uniqueId = parseInt(localStorage.getItem("uniqueId") || "1", 10);
@@ -56,7 +50,6 @@ const MyCard = (props: Props) => {
     };
 
     const handleClose = () => {
-        console.log("Collapse 关闭！");
         setExpanded2(false);
         setSelectedNames('');
         setPropMap({});
@@ -127,7 +120,6 @@ const MyCard = (props: Props) => {
         // 将类型名称赋值
         item.kindName = kindName
         item.combID = combID
-        setCartCount(cartCount + 1); // 每次点击增加数量
         // 当属性被提交后重置属性
         setSelectedNames('');
         setPropMap({});
@@ -150,11 +142,12 @@ const MyCard = (props: Props) => {
         // setExpanded(false);
     };
 
-    // 当清空购物车信号变化时重置角标数量
-    // 当购物车内容变化时，更新 cartCount
     useEffect(() => {
-        setCartCount(getItemCountInCart());
-    }, [cartItems,clearCartSignal]);
+        if (clearCartSignal) {
+            setSelectedNames('');
+            setPropMap({});
+        }
+    }, [clearCartSignal]);
 
     const soldOut = item.stock === 0;
     const stockLabel = soldOut

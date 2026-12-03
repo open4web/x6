@@ -37,7 +37,7 @@ import TrendingDownIcon from '@mui/icons-material/TrendingDown';
 import TrendingFlatIcon from '@mui/icons-material/TrendingFlat';
 import axios from 'axios';
 import {useLocale, useTranslate} from 'react-admin';
-import {useCartContext} from '../../dataProvider/MyCartProvider';
+import {usePosChrome, usePosSession} from '../../dataProvider/MyCartProvider';
 
 type NamedAmount = { id: number; name: string; amount: number; count: number; ratio: number };
 type NamedCount = { id: number; name: string; count: number; ratio: number };
@@ -224,7 +224,8 @@ function DurationCard({label, stat}: {label: string; stat?: DurationStat}) {
 export default function MyDashboard() {
     const translate = useTranslate();
     const locale = useLocale();
-    const {setDataDrawerOpen, merchantId} = useCartContext();
+    const {merchantId} = usePosSession();
+    const {setDataDrawerOpen} = usePosChrome();
     const [loading, setLoading] = useState(true);
     const [stats, setStats] = useState<StoreStats>(emptyStats());
     const [error, setError] = useState('');

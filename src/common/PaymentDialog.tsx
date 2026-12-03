@@ -14,7 +14,7 @@ import PayChannel from './PayChannel';
 import { useCheckoutOffers } from './checkout/useCheckoutOffers';
 import CheckoutOfferBar from './checkout/CheckoutOfferBar';
 import {useTranslate} from 'react-admin';
-import {useCartContext} from '../dataProvider/MyCartProvider';
+import {usePosChrome} from '../dataProvider/MyCartProvider';
 
 interface PaymentDialogProps {
     open: boolean;
@@ -56,7 +56,7 @@ export default function PaymentDialog({
     remindOnBackdrop = false,
 }: PaymentDialogProps) {
     const translate = useTranslate();
-    const {remindUnpaidLeave} = useCartContext();
+    const {remindUnpaidLeave} = usePosChrome();
     const offers = useCheckoutOffers(price, storeId);
     const payAmount = offers.payAmount;
 

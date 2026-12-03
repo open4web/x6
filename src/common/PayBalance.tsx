@@ -13,7 +13,7 @@ import { toast } from "react-toastify";
 import {tPos} from "../i18n/t";
 import PhoneIphoneIcon from "@mui/icons-material/PhoneIphone";
 import NumericKeyboardDialog from "../common/NumericKeyboardDialog"; // 按你项目实际路径调整
-import {useCartContext} from "../dataProvider/MyCartProvider";
+import {usePosChrome} from "../dataProvider/MyCartProvider";
 
 interface Props {
     value: number;
@@ -44,7 +44,7 @@ export default function MemberBalancePayOld({
                                                 setOpen,
                                                 setOrderDrawerOpen,
                                             }: Props) {
-    const {startPaymentWatch} = useCartContext();
+    const {startPaymentWatch} = usePosChrome();
     const [phoneSuffix, setPhoneSuffix] = useState("");
     const [memberList, setMemberList] = useState<any[]>([]);
     const [selectedMember, setSelectedMember] = useState<any>(null);

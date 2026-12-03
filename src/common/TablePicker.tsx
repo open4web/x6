@@ -16,15 +16,17 @@ import {useTranslate} from 'react-admin';
 import {toast} from 'react-toastify';
 import axios from 'axios';
 import NumericKeyboardDialog from './NumericKeyboardDialog';
-import PaymentDialog from './PaymentDialog';
+import {AfterOpen} from './AfterOpen';
 import MyOrderDetail, {OpenReason} from './MyOrderDetail';
 import {useFetchData} from './FetchData';
-import {useCartContext} from '../dataProvider/MyCartProvider';
+import {usePosChrome} from '../dataProvider/MyCartProvider';
 import {Order} from '../pages/home/Components/types';
 import {findSeatsByTypedNo, formatElapsed, liveElapsed, readStoreTables, sameTableToken, seatLabel, seatZone, StoreSeat, writeStoreTables} from '../utils/storeCache';
 import {findActiveManualPlate, manualPlateSecondsLeft, rememberManualPlate, releaseUnorderedManualPlate} from '../utils/manualPlate';
 import {holdKey, holdPhase, occupiedStartSec, readHoldExtras, SEATS_CHANGED} from '../utils/seatHold';
 import {playPosSound} from '../utils/touchSound';
+
+const PaymentDialog = React.lazy(() => import('./PaymentDialog'));
 
 export type TableSaveValue = {
     tableNo: string;
@@ -94,7 +96,7 @@ function todayRange() {
 export default function TablePicker({open, setOpen, storeId, onSave}: Props) {
     const translate = useTranslate();
     const {fetchData} = useFetchData();
-    const {setDrawerOpen} = useCartContext();
+    const {setDrawerOpen} = usePosChrome();
     const [store, setStore] = React.useState(() => readStoreTables(storeId));
     const seats = store?.seats || [];
     const hasSeats = seats.length > 0;
@@ -556,22 +558,24 @@ export default function TablePicker({open, setOpen, storeId, onSave}: Props) {
                 )}
             </Dialog>
             {payOrder && (
-                <PaymentDialog
-                    open={!!payOrder}
-                    onClose={() => setPayOrder(null)}
-                    price={payOrder?.price?.pay_price || 0}
-                    orderID={payOrder.identity?.order_no}
-                    seat={seatLabel(billedSeatRef.current, store?.layout?.qr_display) || payOrder.identity?.table_no || ''}
-                    fetchData={fetchData}
-                    storeId={payOrder?.merchant?.id || storeId}
-                    remindOnBackdrop
-                    onSuccess={() => {
-                        if (billedSeatRef.current) {
-                            patchSeat(billedSeatRef.current, 0);
-                        }
-                        setPayOrder(null);
-                    }}
-                />
+                <AfterOpen open={!!payOrder}>
+                    <PaymentDialog
+                        open={!!payOrder}
+                        onClose={() => setPayOrder(null)}
+                        price={payOrder?.price?.pay_price || 0}
+                        orderID={payOrder.identity?.order_no}
+                        seat={seatLabel(billedSeatRef.current, store?.layout?.qr_display) || payOrder.identity?.table_no || ''}
+                        fetchData={fetchData}
+                        storeId={payOrder?.merchant?.id || storeId}
+                        remindOnBackdrop
+                        onSuccess={() => {
+                            if (billedSeatRef.current) {
+                                patchSeat(billedSeatRef.current, 0);
+                            }
+                            setPayOrder(null);
+                        }}
+                    />
+                </AfterOpen>
             )}
             {detailOrder && (
                 <MyOrderDetail

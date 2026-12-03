@@ -5,10 +5,10 @@ import TextField from "@mui/material/TextField";
 import IconButton from "@mui/material/IconButton";
 import RestartAltIcon from '@mui/icons-material/RestartAlt';
 import MenuItem from "@mui/material/MenuItem";
-import { useCartContext } from "../../dataProvider/MyCartProvider";
+import { usePosChrome } from "../../dataProvider/MyCartProvider";
 import MyDashboard from "./MyData";
 export default function MyDataDrawer() {
-    const { dataDrawerOpen, setDataDrawerOpen } = useCartContext();
+    const { dataDrawerOpen, setDataDrawerOpen } = usePosChrome();
 
     // 获取中国上海时区当前时间
     const getShanghaiTime = () => {
@@ -45,14 +45,12 @@ export default function MyDataDrawer() {
     const handleSearch = (type: string) => (event: React.ChangeEvent<HTMLInputElement>) => {
         const searchTerm = event.target.value;
         const searchTermWithUpper = searchTerm.toUpperCase();
-        console.log(`搜索${type === "order" ? "订单" : "会员"}:`, searchTermWithUpper);
         // 在此添加搜索逻辑
         setOrderNo(searchTermWithUpper)
     };
 
     const handleStatusChange = (event: React.ChangeEvent<HTMLInputElement>) => {
         const selectedStatus = event.target.value;
-        console.log("订单状态:", selectedStatus);
 
         setStatus(Number(selectedStatus));
         // 在此添加状态过滤逻辑
@@ -61,7 +59,6 @@ export default function MyDataDrawer() {
     // handleSourceChange
     const handleSourceChange = (event: React.ChangeEvent<HTMLInputElement>) => {
         const selectedStatus = event.target.value;
-        console.log("订单来源:", selectedStatus);
 
         setSource(Number(selectedStatus));
         // 在此添加状态过滤逻辑
@@ -73,21 +70,17 @@ export default function MyDataDrawer() {
 
         if (type === "start") {
             setStartDate(formattedDate + ":00"); // 将秒数设置为 00
-            console.log("格式化后的开始日期:", formattedDate + ":00");
         } else {
             setEndDate(formattedDate + ":59"); // 将秒数设置为 59
-            console.log("格式化后的结束日期:", formattedDate + ":59");
         }
     };
 
     const handleClearOrderNo = () => {
         setOrderNo(""); // 重置订单号为空
-        console.log("订单号已清空");
     };
 
     const handleOnlyMeChange = (event: React.ChangeEvent<HTMLInputElement>) => {
         const isChecked = event.target.checked;
-        console.log("订单设置:", isChecked ? "只看我的" : "全部订单");
 
         setOnlyMyOrder(isChecked);
     };

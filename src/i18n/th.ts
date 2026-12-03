@@ -1,15 +1,13 @@
 import {TranslationMessages} from 'react-admin';
 import englishMessages from 'ra-language-english';
-import {posExtra} from './posCatalog';
-import {extraUi} from './extraUi';
+import pos from './catalog/pos/th.json';
+import extra from './catalog/extra/th.json';
+import {mergePos} from './mergePos';
 
 const messages: TranslationMessages = {
     ...englishMessages,
     pos: {
-        ...posExtra.th,
-        ...extraUi.th,
-        cart: {...posExtra.th.cart, ...extraUi.th.cart},
-        handover: {...posExtra.th.handover, ...extraUi.th.handover},
+        ...mergePos(pos, extra),
         search: 'ค้นหา',
         configuration: 'ตั้งค่า',
         language: 'ภาษา',

@@ -28,7 +28,7 @@ import IconButton from '@mui/material/IconButton';
 import Typography from '@mui/material/Typography';
 import {alpha, useTheme} from '@mui/material/styles';
 import CloseIcon from '@mui/icons-material/Close';
-import {useCartContext} from '../../dataProvider/MyCartProvider';
+import {usePosChrome, usePosSession} from '../../dataProvider/MyCartProvider';
 import {toast} from 'react-toastify';
 import {useFetchData} from '../../common/FetchData';
 import {Assignee, Order, ShiftHandover} from './types';
@@ -188,7 +188,8 @@ const HandoverSheet: React.FC = () => {
     const [people, setPeople] = useState<Assignee[]>([]);
     const [peopleLoading, setPeopleLoading] = useState(false);
     const [peopleError, setPeopleError] = useState('');
-    const {shiftOpen, setShiftOpen, merchantId, ready, setReady, startReady, setStartReady} = useCartContext();
+    const {merchantId, ready, setReady, startReady, setStartReady} = usePosSession();
+    const {shiftOpen, setShiftOpen} = usePosChrome();
     const {fetchData} = useFetchData();
     const translate = useTranslate();
     const dutyStartMs = parseStartMs(startReady) || parseStartMs(currentShift?.start_time);

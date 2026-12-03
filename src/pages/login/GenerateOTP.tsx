@@ -4,13 +4,12 @@ import CardActions from '@mui/material/CardActions';
 import CardContent from '@mui/material/CardContent';
 import CardMedia from '@mui/material/CardMedia';
 import Button from '@mui/material/Button';
-import QRCode from "qrcode";
 import {useEffect, useState} from "react";
 import {Avatar, Box, CircularProgress} from "@mui/material";
 import {useNotify, useRedirect, useTranslate} from "react-admin";
 import {authApi} from "../../utils/axios";
 import TokenIcon from '@mui/icons-material/Token';
-import {useCartContext} from "../../dataProvider/MyCartProvider";
+import {usePosSession} from "../../dataProvider/MyCartProvider";
 import {tPos} from '../../i18n/t';
 import OtpKeypad from './OtpKeypad';
 import {playPosSound} from '../../utils/touchSound';
@@ -24,17 +23,26 @@ export default function GenerateOTP({loading, myOtpUrl}) {
     const submittingRef = useRef(false);
     const notify = useNotify();
     const redirect = useRedirect();
-    const {loginStep} = useCartContext();
+    const {loginStep} = usePosSession();
 
 
     useEffect(() => {
         if (!myOtpUrl) return; // ✅ 防止空值
 
-        QRCode.toDataURL(myOtpUrl)
-            .then(setqrCodeUrl)
+        let cancelled = false;
+        import('qrcode')
+            .then(mod => mod.default.toDataURL(myOtpUrl))
+            .then(url => {
+                if (!cancelled) {
+                    setqrCodeUrl(url);
+                }
+            })
             .catch(err => {
                 console.error("二维码生成失败:", err);
             });
+        return () => {
+            cancelled = true;
+        };
 
     }, [myOtpUrl,loginStep ]); // ✅ 关键：依赖变化时重新生成
 

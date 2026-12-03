@@ -184,13 +184,11 @@ const MyOrderDetail: React.FC<MyOrderDetailProps> = ({open, orderData, onClose, 
         fetchData(
             `/v1/hlj/order/fastCancel`,
             (response) => {
-                console.log("退款成功 =>", response);
                 onClose();
             },
             'PUT',
             payload,
         ).catch(() => {
-            console.log('Failed to process refund.');
         });
     };
 
@@ -223,13 +221,11 @@ const MyOrderDetail: React.FC<MyOrderDetailProps> = ({open, orderData, onClose, 
         fetchData(
             `/v1/hlj/order/fastRefund`,
             (response) => {
-                console.log("退款成功 =>", response);
                 onClose();
             },
             'PUT',
             payload,
         ).catch(() => {
-            console.log('Failed to process refund.');
         });
     };
 
@@ -241,12 +237,10 @@ const MyOrderDetail: React.FC<MyOrderDetailProps> = ({open, orderData, onClose, 
             () => {
                 // setSnackbar({ open: true, message: '云打印已提交', severity: 'success' });
                 // setPrintOptionsOpen(false);
-                console.log("云打印已提交")
             },
             'POST',  // 根据后端接口实际方法调整，常见为 POST
             '',
         ).catch(() => {
-            console.log("云打印请求异常")
             // setSnackbar({ open: true, message: '云打印请求异常', severity: 'error' });
         });
     };

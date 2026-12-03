@@ -151,6 +151,25 @@ function PropRow({item, expanded, onExpand}: {item: ProductItem; expanded: boole
     );
 }
 
+function DishPhoto({src, alt}: {src: string; alt: string}) {
+    return (
+        <Box
+            component="img"
+            src={src}
+            alt={alt}
+            loading="lazy"
+            decoding="async"
+            sx={{
+                position: 'absolute',
+                inset: 0,
+                width: '100%',
+                height: '100%',
+                objectFit: 'cover',
+            }}
+        />
+    );
+}
+
 function Media({
     item,
     kindName,
@@ -173,10 +192,9 @@ function Media({
                 width: square ? '100%' : '100%',
                 height: square ? 'auto' : height || 110,
                 aspectRatio: square ? '1 / 1' : undefined,
+                position: 'relative',
+                overflow: 'hidden',
                 bgcolor: kindColor,
-                backgroundImage: usePhoto ? `url(${item.img})` : 'none',
-                backgroundSize: 'cover',
-                backgroundPosition: 'center',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
@@ -186,6 +204,7 @@ function Media({
                 letterSpacing: 1,
             }}
         >
+            {usePhoto && <DishPhoto src={item.img} alt={item.name || kindName} />}
             {!usePhoto && kindName}
         </Box>
     );
@@ -220,7 +239,11 @@ function ClassicCard(props: CardFaceProps) {
                     showProductImage ? (
                         <Avatar sx={{bgcolor: kindColor}}>{kindName}</Avatar>
                     ) : (
-                        <Avatar sx={{bgcolor: kindColor}} src={item.img} />
+                        <Avatar
+                            sx={{bgcolor: kindColor}}
+                            src={item.img}
+                            imgProps={{loading: 'lazy', decoding: 'async', alt: item.name || kindName}}
+                        />
                     )
                 }
                 title={
@@ -281,10 +304,9 @@ function CompactCard(props: CardFaceProps) {
                     sx={{
                         width: 72,
                         flexShrink: 0,
+                        position: 'relative',
+                        overflow: 'hidden',
                         bgcolor: kindColor,
-                        backgroundImage: usePhoto ? `url(${item.img})` : 'none',
-                        backgroundSize: 'cover',
-                        backgroundPosition: 'center',
                         display: 'flex',
                         alignItems: 'center',
                         justifyContent: 'center',
@@ -292,6 +314,7 @@ function CompactCard(props: CardFaceProps) {
                         fontWeight: 800,
                     }}
                 >
+                    {usePhoto && <DishPhoto src={item.img} alt={item.name || kindName} />}
                     {!usePhoto && kindName}
                 </Box>
                 <Box sx={{flex: 1, minWidth: 0, px: 1.25, py: 0.75, display: 'flex', flexDirection: 'column', justifyContent: 'center'}}>
@@ -361,7 +384,11 @@ function BoardCard(props: CardFaceProps) {
                 <StockBadge soldOut={soldOut} label={stockLabel} compact />
                 {!showProductImage && <CartCount count={cartCount} />}
                 <Box sx={{display: 'flex', alignItems: 'center', gap: 1, pt: 1.75}}>
-                    <Avatar src={usePhoto ? item.img : undefined} sx={{bgcolor: kindColor, width: 36, height: 36}}>
+                    <Avatar
+                        src={usePhoto ? item.img : undefined}
+                        imgProps={usePhoto ? {loading: 'lazy', decoding: 'async', alt: item.name || kindName} : undefined}
+                        sx={{bgcolor: kindColor, width: 36, height: 36}}
+                    >
                         {kindName?.[0]}
                     </Avatar>
                     <Box sx={{flex: 1, minWidth: 0}}>

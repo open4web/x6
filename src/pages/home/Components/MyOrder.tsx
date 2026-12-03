@@ -7,14 +7,16 @@ import {
 import {TransitionProps} from '@mui/material/transitions';
 import {useFetchData} from '../../../common/FetchData';
 import MyOrderDetail, {OpenReason} from '../../../common/MyOrderDetail';
-import PaymentDialog from '../../../common/PaymentDialog';
+import {AfterOpen} from '../../../common/AfterOpen';
 import {Order} from './types';
 import {isOrderExpired} from "../../../utils/expireStore";
 import {MyOrderSkeleton} from "../../../common/MyOrderSkeleton";
-import {useCartContext} from "../../../dataProvider/MyCartProvider";
+import {usePosChrome} from "../../../dataProvider/MyCartProvider";
 import {orderCardWidth, useOrderCardStyle} from '../../../layout/orderCardStyle';
 import {readStoreTables} from '../../../utils/storeCache';
 import {OrderCardFace} from './OrderCardLayouts';
+
+const PaymentDialog = React.lazy(() => import('../../../common/PaymentDialog'));
 
 interface MyOrderProps {
     orderNo?: string;
@@ -30,7 +32,6 @@ interface MyOrderProps {
 
 function generateQueryParams({ orderNo, status, startDate, endDate, source , onlyMyOrder, saleStatus}: MyOrderProps) {
     const queryParams: Record<string, string | number> = {};
-    console.log("onlyMyOrder===>", onlyMyOrder)
 
     if (orderNo) {
         queryParams.order_no = orderNo; // 如果有 orderNo，仅返回 orderNo
@@ -94,7 +95,7 @@ function MyOrder({ orderNo, phoneNumber, status, startDate, endDate, source, onl
     const [detailOrder, setDetailOrder] = useState<Order | null>(null); // 当前详情订单
     const [highlightOrderId, setHighlightOrderId] = useState(''); // 高亮订单 ID
     const { fetchData, alertComponent } = useFetchData();
-    const { highlightOrderNo, setHighlightOrderNo } = useCartContext();
+    const { highlightOrderNo, setHighlightOrderNo } = usePosChrome();
     const [cardStyle] = useOrderCardStyle();
     const cardWidth = orderCardWidth(cardStyle);
 
@@ -104,11 +105,9 @@ function MyOrder({ orderNo, phoneNumber, status, startDate, endDate, source, onl
         // 如果 orderNo 存在并且长度小于 13，则不触发请求
         if (orderNo && orderNo.length < 17) {
             // P20250113230928ME
-            console.log("订单号长度不足，未触发请求");
             return;
         }
 
-        console.log("saleStatus ===>", saleStatus)
 
         const queryParams = generateQueryParams({ orderNo, phoneNumber, status, startDate, endDate , source, onlyMyOrder, setTotalRecord, saleStatus});
         fetchData(
@@ -134,7 +133,6 @@ function MyOrder({ orderNo, phoneNumber, status, startDate, endDate, source, onl
             'GET',
             queryParams,
         ).catch(() => {
-            console.log('Failed to fetch data.');
             setLoading(false); // 加载失败
         });
     }, [status, startDate, endDate, orderNo, source, onlyMyOrder, saleStatus]);
@@ -179,7 +177,6 @@ function MyOrder({ orderNo, phoneNumber, status, startDate, endDate, source, onl
     // 对于已支付但未出餐的可以快速申请取消
     // 申请取消后系统会通知后台进行审批退款
     const handleOrderCancel = (order: Order) => {
-        console.log("正在申请快速取消订单")
         setDetailOrder(order); // 设置当前选中的详情订单
         setOpenOrderDetail(true);
         setOpenOrderDetailWithReason(OpenReason.FastCancel)
@@ -217,16 +214,18 @@ function MyOrder({ orderNo, phoneNumber, status, startDate, endDate, source, onl
 
             {/* 支付渠道对话框 */}
             {selectedOrder && (
-                <PaymentDialog
-                    open={openPayChannel}
-                    onClose={handleClosePayChannel}
-                    price={selectedOrder?.price?.pay_price || 0}
-                    orderID={selectedOrder.identity?.order_no}
-                    seat={savedSeat(selectedOrder)}
-                    people={savedPeople(selectedOrder)}
-                    fetchData={fetchData}
-                    storeId={selectedOrder?.merchant?.id}
-                />
+                <AfterOpen open={openPayChannel}>
+                    <PaymentDialog
+                        open={openPayChannel}
+                        onClose={handleClosePayChannel}
+                        price={selectedOrder?.price?.pay_price || 0}
+                        orderID={selectedOrder.identity?.order_no}
+                        seat={savedSeat(selectedOrder)}
+                        people={savedPeople(selectedOrder)}
+                        fetchData={fetchData}
+                        storeId={selectedOrder?.merchant?.id}
+                    />
+                </AfterOpen>
             )}
         </Container>
     );

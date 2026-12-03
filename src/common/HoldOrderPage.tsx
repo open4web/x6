@@ -1,6 +1,6 @@
 import React from 'react';
 import {Box, Button, Divider, ListItemButton, ListItemText, Paper, Typography} from '@mui/material';
-import {useCartContext} from "../dataProvider/MyCartProvider";
+import {useCartLines, usePosChrome} from "../dataProvider/MyCartProvider";
 import {CartItemHolder} from "./types";
 import {useTranslate} from 'react-admin';
 
@@ -11,7 +11,8 @@ type HoldOrderPageProps = {
 export default function HoldOrderPage({ open }: HoldOrderPageProps) {
     const translate = useTranslate();
     // 指定 cartItems 的类型为 CartItem[]
-    const { setCartItems, setDrawerOpen, holdOrders, setHoldOrders, triggerOrderFly, orderFlyEvent } = useCartContext();
+    const { setCartItems, holdOrders, setHoldOrders } = useCartLines();
+    const { setDrawerOpen, triggerOrderFly, orderFlyEvent } = usePosChrome();
     const [pulseId, setPulseId] = React.useState<number | null>(null);
 
     React.useEffect(() => {

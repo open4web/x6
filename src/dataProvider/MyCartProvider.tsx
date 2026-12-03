@@ -1,4 +1,4 @@
-import React, {createContext, useCallback, useContext, useEffect, useRef, useState, ReactNode} from 'react';
+import React, {createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, ReactNode} from 'react';
 import {toast} from 'react-toastify';
 import {tPos} from '../i18n/t';
 import {CartItem, CartItemHolder} from "../common/types";
@@ -21,32 +21,35 @@ export type OrderFlyEvent = {
     endY?: number;
 };
 
-type CartContextType = {
+export type CartLinesValue = {
     cartItems: CartItem[];
     setCartItems: React.Dispatch<React.SetStateAction<CartItem[]>>;
-    drawerOpen: boolean;
-    setDrawerOpen: React.Dispatch<React.SetStateAction<boolean>>;
-    orderDrawerOpen: boolean;
-    setOrderDrawerOpen: React.Dispatch<React.SetStateAction<boolean>>;
     holdOrders: CartItemHolder[];
     setHoldOrders: React.Dispatch<React.SetStateAction<CartItemHolder[]>>;
-    setShowProductImage: React.Dispatch<React.SetStateAction<boolean>>;
-    showProductImage: boolean;
-    setMerchantId: React.Dispatch<React.SetStateAction<string>>;
-    merchantId: string;
+};
 
-    dataDrawerOpen: boolean;
-    setDataDrawerOpen: React.Dispatch<React.SetStateAction<boolean>>;
+export type PosSessionValue = {
+    showProductImage: boolean;
+    setShowProductImage: React.Dispatch<React.SetStateAction<boolean>>;
+    merchantId: string;
+    setMerchantId: React.Dispatch<React.SetStateAction<string>>;
     loginStep: string;
     setLoginStep: React.Dispatch<React.SetStateAction<string>>;
-    // 交接班
-    shiftOpen: boolean;
-    setShiftOpen: React.Dispatch<React.SetStateAction<boolean>>;
-    // 是否开始工作统计
     ready: boolean;
     setReady: React.Dispatch<React.SetStateAction<boolean>>;
     startReady: number;
     setStartReady: React.Dispatch<React.SetStateAction<number>>;
+};
+
+export type PosChromeValue = {
+    drawerOpen: boolean;
+    setDrawerOpen: React.Dispatch<React.SetStateAction<boolean>>;
+    orderDrawerOpen: boolean;
+    setOrderDrawerOpen: React.Dispatch<React.SetStateAction<boolean>>;
+    dataDrawerOpen: boolean;
+    setDataDrawerOpen: React.Dispatch<React.SetStateAction<boolean>>;
+    shiftOpen: boolean;
+    setShiftOpen: React.Dispatch<React.SetStateAction<boolean>>;
     watchingOrderNo: string;
     highlightOrderNo: string;
     setHighlightOrderNo: React.Dispatch<React.SetStateAction<string>>;
@@ -73,38 +76,42 @@ type CartContextType = {
 
 // Vite can reload this module without remounting the provider. A new createContext()
 // then makes every consumer throw, including the store selector in the app bar.
-const cartContextKey = '__x6PosCartContext';
-const cartContextHost = globalThis as typeof globalThis & {
-    [cartContextKey]?: React.Context<CartContextType | undefined>;
-};
-if (!cartContextHost[cartContextKey]) {
-    cartContextHost[cartContextKey] = createContext<CartContextType | undefined>(undefined);
+function pinContext<T>(key: string): React.Context<T | undefined> {
+    const host = globalThis as typeof globalThis & Record<string, React.Context<T | undefined> | undefined>;
+    if (!host[key]) {
+        host[key] = createContext<T | undefined>(undefined);
+    }
+    return host[key] as React.Context<T | undefined>;
 }
-const CartContext = cartContextHost[cartContextKey];
+
+const CartLinesContext = pinContext<CartLinesValue>('__x6PosCartLines');
+const PosSessionContext = pinContext<PosSessionValue>('__x6PosSession');
+const PosChromeContext = pinContext<PosChromeValue>('__x6PosChrome');
+
+function useSlice<T>(context: React.Context<T | undefined>, name: string): T {
+    const value = useContext(context);
+    if (!value) {
+        throw new Error(`${name} must be used within a CartProvider`);
+    }
+    return value;
+}
+
+export const useCartLines = () => useSlice(CartLinesContext, 'useCartLines');
+export const usePosSession = () => useSlice(PosSessionContext, 'usePosSession');
+export const usePosChrome = () => useSlice(PosChromeContext, 'usePosChrome');
 
 const CartWatchers = () => {
-    const context = useContext(CartContext);
-    if (!context) {
-        return null;
-    }
+    const {watchingOrderNo, notifyOrderPaid, syncingOrderNo, markOrderListReady, setOrderSyncProgress} = usePosChrome();
     return (
         <>
-            <PaymentWatcher watchingOrderNo={context.watchingOrderNo} notifyOrderPaid={context.notifyOrderPaid} />
+            <PaymentWatcher watchingOrderNo={watchingOrderNo} notifyOrderPaid={notifyOrderPaid} />
             <OrderListWatcher
-                syncingOrderNo={context.syncingOrderNo}
-                markOrderListReady={context.markOrderListReady}
-                setOrderSyncProgress={context.setOrderSyncProgress}
+                syncingOrderNo={syncingOrderNo}
+                markOrderListReady={markOrderListReady}
+                setOrderSyncProgress={setOrderSyncProgress}
             />
         </>
     );
-};
-
-export const useCartContext = () => {
-    const context = useContext(CartContext);
-    if (!context) {
-        throw new Error('useCartContext must be used within a CartProvider');
-    }
-    return context;
 };
 
 export const MyCartProvider = ({ children }: { children: ReactNode }) => {
@@ -124,7 +131,6 @@ export const MyCartProvider = ({ children }: { children: ReactNode }) => {
     const [ready, setReady] = useState<boolean>(() => readLocalDuty(dutyUserId(), merchantId).ready);
     const [startReady, setStartReady] = useState<number>(() => readLocalDuty(dutyUserId(), merchantId).start);
 
-    // 从 localStorage 初始化 holdOrders 列表
     const [holdOrders, setHoldOrders] = useState<CartItemHolder[]>(
         JSON.parse(localStorage.getItem("holdOrders") || "[]")
     );
@@ -236,46 +242,84 @@ export const MyCartProvider = ({ children }: { children: ReactNode }) => {
         }
     }, [merchantId]);
 
+    const linesValue = useMemo<CartLinesValue>(() => ({
+        cartItems,
+        setCartItems,
+        holdOrders,
+        setHoldOrders,
+    }), [cartItems, holdOrders]);
+
+    const sessionValue = useMemo<PosSessionValue>(() => ({
+        showProductImage,
+        setShowProductImage,
+        merchantId,
+        setMerchantId,
+        loginStep,
+        setLoginStep,
+        ready,
+        setReady,
+        startReady,
+        setStartReady,
+    }), [showProductImage, merchantId, loginStep, ready, startReady]);
+
+    const chromeValue = useMemo<PosChromeValue>(() => ({
+        drawerOpen,
+        setDrawerOpen,
+        orderDrawerOpen,
+        setOrderDrawerOpen,
+        dataDrawerOpen,
+        setDataDrawerOpen,
+        shiftOpen,
+        setShiftOpen,
+        watchingOrderNo,
+        highlightOrderNo,
+        setHighlightOrderNo,
+        startPaymentWatch,
+        notifyOrderPaid,
+        orderFlyEvent,
+        triggerOrderFly,
+        clearOrderFlyEvent,
+        orderSyncStatus,
+        orderSyncProgress,
+        setOrderSyncProgress,
+        syncingOrderNo,
+        startOrderListSync,
+        markOrderListReady,
+        resetOrderSync,
+        unpaidLeave,
+        remindUnpaidLeave,
+        clearUnpaidLeave,
+    }), [
+        drawerOpen,
+        orderDrawerOpen,
+        dataDrawerOpen,
+        shiftOpen,
+        watchingOrderNo,
+        highlightOrderNo,
+        startPaymentWatch,
+        notifyOrderPaid,
+        orderFlyEvent,
+        triggerOrderFly,
+        clearOrderFlyEvent,
+        orderSyncStatus,
+        orderSyncProgress,
+        syncingOrderNo,
+        startOrderListSync,
+        markOrderListReady,
+        resetOrderSync,
+        unpaidLeave,
+        remindUnpaidLeave,
+        clearUnpaidLeave,
+    ]);
+
     return (
-        <CartContext.Provider value={{ cartItems, setCartItems,
-            drawerOpen, setDrawerOpen,
-            holdOrders, setHoldOrders,
-            orderDrawerOpen, setOrderDrawerOpen,
-            showProductImage,
-            setShowProductImage,
-            setMerchantId,
-            merchantId,
-            dataDrawerOpen,
-            setDataDrawerOpen,
-            loginStep,
-            setLoginStep,
-            setShiftOpen,
-            shiftOpen,
-            ready,
-            setReady,
-            startReady,
-            setStartReady,
-            watchingOrderNo,
-            highlightOrderNo,
-            setHighlightOrderNo,
-            startPaymentWatch,
-            notifyOrderPaid,
-            orderFlyEvent,
-            triggerOrderFly,
-            clearOrderFlyEvent,
-            orderSyncStatus,
-            orderSyncProgress,
-            setOrderSyncProgress,
-            syncingOrderNo,
-            startOrderListSync,
-            markOrderListReady,
-            resetOrderSync,
-            unpaidLeave,
-            remindUnpaidLeave,
-            clearUnpaidLeave,
-        }}>
-            <CartWatchers />
-            {children}
-        </CartContext.Provider>
+        <PosSessionContext.Provider value={sessionValue}>
+            <CartLinesContext.Provider value={linesValue}>
+                <PosChromeContext.Provider value={chromeValue}>
+                    <CartWatchers />
+                    {children}
+                </PosChromeContext.Provider>
+            </CartLinesContext.Provider>
+        </PosSessionContext.Provider>
     );
 };

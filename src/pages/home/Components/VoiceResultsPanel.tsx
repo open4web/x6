@@ -4,7 +4,8 @@ import CloseIcon from '@mui/icons-material/Close';
 import MyCard from '../MyCard';
 import {ProductItem} from './Type';
 import {productCardGridXs, useProductCardStyle} from '../../../layout/productCardStyle';
-import {useCartContext} from '../../../dataProvider/MyCartProvider';
+import {useCartLines, usePosSession} from '../../../dataProvider/MyCartProvider';
+import {useStableProductLines} from '../../../dataProvider/cartQty';
 import {tPos} from '../../../i18n/t';
 
 type Props = {
@@ -28,7 +29,9 @@ export default function VoiceResultsPanel({
     clearCartSignal,
     onClose,
 }: Props) {
-    const {showProductImage} = useCartContext();
+    const {showProductImage, ready} = usePosSession();
+    const {cartItems} = useCartLines();
+    const lineMap = useStableProductLines(cartItems);
     const [cardStyle] = useProductCardStyle();
 
     return (
@@ -76,6 +79,9 @@ export default function VoiceResultsPanel({
                                 combIndex="0"
                                 combPrice={0}
                                 combRequestItems={[]}
+                                lines={lineMap.get(item.id)}
+                                showProductImage={showProductImage}
+                                ready={ready}
                             />
                         </Grid>
                     ))}

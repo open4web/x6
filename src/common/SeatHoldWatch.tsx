@@ -3,7 +3,7 @@ import {Box, Button, Dialog, DialogContent, DialogTitle, Stack, Typography} from
 import {useTranslate} from 'react-admin';
 import axios from 'axios';
 import {toast} from 'react-toastify';
-import {useCartContext} from '../dataProvider/MyCartProvider';
+import {usePosSession} from '../dataProvider/MyCartProvider';
 import {
     formatElapsed,
     readStoreTables,
@@ -52,7 +52,7 @@ function unwrapSeats(payload: any): StoreSeat[] {
 
 export default function SeatHoldWatch() {
     const translate = useTranslate();
-    const {merchantId} = useCartContext();
+    const {merchantId} = usePosSession();
     const storeId = merchantId || localStorage.getItem('current_store_id') || '';
     const [prompts, setPrompts] = React.useState<PromptRow[]>([]);
     const seatsRef = React.useRef<StoreSeat[]>([]);

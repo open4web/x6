@@ -13,7 +13,7 @@ import StorefrontIcon from '@mui/icons-material/Storefront';
 import {useNavigate} from 'react-router-dom';
 import {toast} from 'react-toastify';
 import {useFetchData} from '../../common/FetchData';
-import {useCartContext} from '../../dataProvider/MyCartProvider';
+import {usePosSession} from '../../dataProvider/MyCartProvider';
 import {tPos} from '../../i18n/t';
 import TouchChipSelect from './components/TouchChipSelect';
 import VoiceFillButton from './components/VoiceFillButton';
@@ -37,7 +37,7 @@ type OnboardDTO = {
 export default function StoreManagePage() {
     const navigate = useNavigate();
     const {fetchData, alertComponent} = useFetchData();
-    const {setMerchantId} = useCartContext();
+    const {setMerchantId} = usePosSession();
     const [loading, setLoading] = React.useState(true);
     const [onboard, setOnboard] = React.useState<OnboardDTO | null>(null);
     const [name, setName] = React.useState('');

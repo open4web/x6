@@ -80,8 +80,6 @@ const App = () => {
                         <Route path="/manage/dishes" element={
                             <React.Suspense fallback={null}><DishManagePage/></React.Suspense>
                         }/>
-                        {/* 图表 */}
-                        <Route path="/" element={<PosErrorBoundary><MyHome/></PosErrorBoundary>}/>
                     </CustomRoutes>
 
                     {/* 基础权限系统 */}

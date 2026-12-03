@@ -6,7 +6,7 @@ import TabPanel from '@mui/lab/TabPanel';
 import LoginCard from './LoginCard';
 import Login2FACardCard from './Login2FA';
 import GenerateOTP from "./GenerateOTP";
-import {useCartContext} from "../../dataProvider/MyCartProvider";
+import {usePosSession} from "../../dataProvider/MyCartProvider";
 import MerchantSelector from './MerchantSelect';
 import {authApi} from "../../utils/axios";
 import {LoginInput, LoginSubmitResult} from "./types";
@@ -24,7 +24,7 @@ const LoginTabs: React.FC<LoginTabsProps> = ({loading, onLogin}) => {
     );
     const [myOtpUrl, setMyOtpUrl] = React.useState(localStorage.getItem('otp_url') || '');
     const [merchants, setMerchants] = useState<any[]>([]); // ✅ 新增
-    const {loginStep, setLoginStep} = useCartContext();
+    const {loginStep, setLoginStep} = usePosSession();
     const [errorOpen, setErrorOpen] = useState(false);
     const [errorMsg, setErrorMsg] = useState('');
 
@@ -77,7 +77,6 @@ const LoginTabs: React.FC<LoginTabsProps> = ({loading, onLogin}) => {
 
             // ✅ 处理 307（MFA）
             if (status === 307) {
-                console.log("需要 MFA:", data);
 
                 localStorage.setItem('user_id', data.user_id || '');
                 localStorage.setItem('step', data.step || '');

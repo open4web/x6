@@ -1,7 +1,6 @@
 import 'proxy-polyfill';
 
-import * as React from 'react';
-import ReactDOM from 'react-dom';
+import {createRoot} from 'react-dom/client';
 import './index.css'
 
 import App from './App';
@@ -9,4 +8,7 @@ import { installClientHeaders } from './utils/clientHeaders';
 
 installClientHeaders();
 
-ReactDOM.render(<App />, document.getElementById('root'));
+const root = document.getElementById('root');
+if (root) {
+    createRoot(root).render(<App />);
+}

@@ -5,7 +5,7 @@ import {toast} from "react-toastify";
 import QRCode from "qrcode";
 import LazyQRScanner from "./LazyQRScanner";
 import {useFetchData} from "./FetchData";
-import {useCartContext} from "../dataProvider/MyCartProvider";
+import {usePosChrome, usePosSession} from "../dataProvider/MyCartProvider";
 import {ChannelType} from "./types";
 import NumericKeyboardDialog from "./NumericKeyboardDialog";
 import PayCodeDisplay from "./PayCodeInput";
@@ -63,7 +63,8 @@ function a11yProps(index: number) {
 
 export default function PayChannel({setCart, price, setOpen, orderID, at, offers, onSuccess, originalPrice, seat}: any) {
     const translate = useTranslate();
-    const {merchantId, setOrderDrawerOpen, startPaymentWatch, notifyOrderPaid} = useCartContext();
+    const {merchantId} = usePosSession();
+    const {setOrderDrawerOpen, startPaymentWatch, notifyOrderPaid} = usePosChrome();
     const storeId = at || merchantId || localStorage.getItem('current_store_id') || '';
     const channels = resolvePayChannels(readStoreTables(storeId));
     const channelKey = `${channels.cash}:${channels.wechat}:${channels.lakala}:${channels.balance}:${channels.default}`;
@@ -117,7 +118,6 @@ export default function PayChannel({setCart, price, setOpen, orderID, at, offers
         wsRef.current = ws;
 
         ws.onopen = () => {
-            console.log('支付监听 WebSocket 已连接');
             if (token) {
                 ws.send(JSON.stringify({
                     type: 'auth',
@@ -136,7 +136,6 @@ export default function PayChannel({setCart, price, setOpen, orderID, at, offers
         ws.onmessage = (event) => {
             try {
                 const msg = JSON.parse(event.data);
-                console.log('支付 WS 消息:', msg);
                 const paid = msg.order_no === orderID && String(msg.stage) === '1';
                 if (!paid || finished.current) {
                     return;
@@ -157,7 +156,6 @@ export default function PayChannel({setCart, price, setOpen, orderID, at, offers
         };
 
         ws.onclose = () => {
-            console.log('支付 WebSocket 断开');
             wsRef.current = null;
             // 可自动重连
             // setTimeout(connectPaymentWS, 3000);

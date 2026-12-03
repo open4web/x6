@@ -2,7 +2,7 @@ import React, {useEffect} from 'react';
 import {Box, Button, IconButton, Paper, Typography} from '@mui/material';
 import CloseIcon from '@mui/icons-material/Close';
 import {useTranslate} from 'react-admin';
-import {useCartContext} from '../../dataProvider/MyCartProvider';
+import {usePosChrome} from '../../dataProvider/MyCartProvider';
 import {playPosSound} from '../../utils/touchSound';
 
 export default function UnpaidLeaveHint({fabRight}: {fabRight: number}) {
@@ -12,7 +12,7 @@ export default function UnpaidLeaveHint({fabRight}: {fabRight: number}) {
         clearUnpaidLeave,
         setOrderDrawerOpen,
         setHighlightOrderNo,
-    } = useCartContext();
+    } = usePosChrome();
 
     useEffect(() => {
         if (!unpaidLeave) {

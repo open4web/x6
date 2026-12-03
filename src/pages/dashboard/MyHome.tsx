@@ -5,11 +5,11 @@ import MyProducts from "../home/Components/MyProducts";
 import { toast } from "react-toastify";
 import {useTranslate} from 'react-admin';
 import MyCartDrawer from "../home/Components/MyCartDrawer";
-import { useCartContext } from "../../dataProvider/MyCartProvider";
+import { useCartLines, usePosChrome, usePosSession } from "../../dataProvider/MyCartProvider";
 import ShoppingCartIcon from '@mui/icons-material/ShoppingCart';
 import TableRestaurantIcon from '@mui/icons-material/TableRestaurant';
 import GradingIcon from '@mui/icons-material/Grading';
-import TablePicker from "../../common/TablePicker";
+import {AfterOpen} from "../../common/AfterOpen";
 import MyOrderDrawer from "../home/Components/MyOrderDrawer";
 import {CartItem} from "../../common/types";
 import {invalidateCatalog, lookupProductUnitPrice} from "../../utils/catalogCache";
@@ -26,6 +26,7 @@ import UnpaidLeaveHint from "../../common/checkout/UnpaidLeaveHint";
 const MyDataDrawer = React.lazy(() => import('./MyDataDrawer'));
 const HandoverPageDrawer = React.lazy(() => import('../Shift/Handover'));
 const RechargeCardSelector = React.lazy(() => import('../../common/RechargeCardSelector'));
+const TablePicker = React.lazy(() => import('../../common/TablePicker'));
 
 function DeferredPanelFallback() {
     return (
@@ -36,12 +37,16 @@ function DeferredPanelFallback() {
 }
 
 export const MyHome = () => {
+    const {cartItems, setCartItems} = useCartLines();
+    const {ready, merchantId} = usePosSession();
     const {
-        cartItems, setCartItems, drawerOpen, setDrawerOpen, setOrderDrawerOpen, dataDrawerOpen, shiftOpen,
+        drawerOpen, setDrawerOpen, setOrderDrawerOpen, dataDrawerOpen, shiftOpen,
         orderFlyEvent, orderDrawerOpen, startOrderListSync, orderSyncStatus, orderSyncProgress,
-        resetOrderSync, ready, clearOrderFlyEvent, merchantId, unpaidLeave, setHighlightOrderNo,
+        resetOrderSync, clearOrderFlyEvent, unpaidLeave, setHighlightOrderNo,
         clearUnpaidLeave,
-    } = useCartContext();
+    } = usePosChrome();
+    const cartRef = useRef(cartItems);
+    cartRef.current = cartItems;
     const translate = useTranslate();
     const [cartStyle] = useCartStyle();
     const cartWidth = cartPanelWidth(cartStyle);
@@ -116,8 +121,13 @@ export const MyHome = () => {
         return false;
     };
 
-    const handleClick = (item: CartItem) => {
-        if (!guardOrdering()) {
+    const handleClick = useCallback((item: CartItem) => {
+        if (deviceBlocked) {
+            toast.warning(translate('pos.device.blocked'), {position: 'top-center', autoClose: 2200});
+            return;
+        }
+        if (!ready) {
+            toast.warning(translate('pos.lock.toast'), {position: 'top-center', autoClose: 2200});
             return;
         }
 
@@ -127,14 +137,9 @@ export const MyHome = () => {
             origin_price: item.origin_price || unit,
             price: Number(item.price) > 0 ? item.price : unit,
         };
+        const existingItem = cartRef.current.find((cartItem: CartItem) => cartItem.id === priced.id && cartItem.desc === priced.desc);
 
-        // 检查购物车中是否已存在该商品
-        const existingItem = cartItems.find((cartItem: CartItem) => cartItem.id === priced.id && cartItem.desc === priced.desc);
-
-        if (existingItem ) {
-
-            // TODO 如果同一款产品属性不一样则按照新item加入购物车
-            // 商品已存在，增加数量
+        if (existingItem) {
             setCartItems((prevCart) =>
                 prevCart.map((cartItem: CartItem) =>
                     cartItem.id === priced.id && cartItem.desc === priced.desc
@@ -144,11 +149,10 @@ export const MyHome = () => {
             );
             toast.success(translate('pos.cart.qty_up', {name: priced.name}), { position: "top-center", autoClose: 900, toastId: 'cart-qty' });
         } else {
-            // 商品不存在，首次添加到购物车
-            setCartItems([...cartItems, { ...priced, quantity: 1 }]);
+            setCartItems((prevCart) => [...prevCart, { ...priced, quantity: 1 }]);
             toast.success(translate('pos.cart.added'), { position: "top-center", autoClose: 900, toastId: 'cart-add' });
         }
-    };
+    }, [deviceBlocked, merchantId, ready, setCartItems, translate]);
 
     // clearCartSignal
     // 当 cartItems 为空时，触发 clearCartSignal
@@ -207,9 +211,7 @@ export const MyHome = () => {
                                 modal={true}
                                 open={rechargeOpen}
                                 onClose={() => setRechargeOpen(false)}
-                                onSuccess={(card) => {
-                                    console.log('已选择充值卡:', card);
-                                }}
+                                onSuccess={() => undefined}
                             />
                         </React.Suspense>
                     )}
@@ -420,19 +422,21 @@ export const MyHome = () => {
                                 <TableRestaurantIcon fontSize="large" color="primary" />
                             </Fab>
                             <UnpaidLeaveHint fabRight={fabRight} />
-                            <TablePicker
-                                open={seatBoardOpen}
-                                setOpen={setSeatBoardOpen}
-                                storeId={merchantId || localStorage.getItem('current_store_id') || ''}
-                                onSave={(value) => {
-                                    if (value.tableNo) {
-                                        localStorage.setItem('ticketNumber', value.tableNo);
-                                    }
-                                    if (value.seatId) {
-                                        localStorage.setItem('selectedSeatId', value.seatId);
-                                    }
-                                }}
-                            />
+                            <AfterOpen open={seatBoardOpen}>
+                                <TablePicker
+                                    open={seatBoardOpen}
+                                    setOpen={setSeatBoardOpen}
+                                    storeId={merchantId || localStorage.getItem('current_store_id') || ''}
+                                    onSave={(value) => {
+                                        if (value.tableNo) {
+                                            localStorage.setItem('ticketNumber', value.tableNo);
+                                        }
+                                        if (value.seatId) {
+                                            localStorage.setItem('selectedSeatId', value.seatId);
+                                        }
+                                    }}
+                                />
+                            </AfterOpen>
                         </>
                     )}
                 </React.Fragment>
