@@ -19,7 +19,7 @@
         "clsx": "^1.1.1",
         "date-fns": "^2.19.0",
         "hooks": "^0.3.2",
-        "html5-qrcode": "^2.3.8",
+        "html5-qrcode": "^2.3.9",
         "inflection": "~1.13.4",
         "jwt-decode": "^3.1.2",
         "prop-types": "^15.6.1",
