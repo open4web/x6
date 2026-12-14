@@ -2296,10 +2296,10 @@ hotscript@^1.0.12:
   resolved "https://registry.npmjs.org/hotscript/-/hotscript-1.0.13.tgz"
   integrity sha512-C++tTF1GqkGYecL+2S1wJTfoH6APGAsbb7PAWQ3iVIwgG/EFseAfEVOKFgAFq4yK3+6j1EjUD4UQ9dRJHX/sSQ==
 
-html5-qrcode@^2.3.8:
-  version "2.3.8"
-  resolved "https://registry.npmjs.org/html5-qrcode/-/html5-qrcode-2.3.8.tgz"
-  integrity sha512-jsr4vafJhwoLVEDW3n1KvPnCCXWaQfRng0/EEYk1vNcQGcG/htAdhJX0be8YyqMoSz7+hZvOZSTAepsabiuhiQ==
+html5-qrcode@^2.3.9:
+  version "2.3.9"
+  resolved "https://registry.yarnpkg.com/html5-qrcode/-/html5-qrcode-2.3.9.tgz#1482b09a7a46d7ac5e278330cb823a85d4123416"
+  integrity sha512-ZzaXRSeaFpdjzaqMpGPEsBLe3eQx+1hpjyFQMhzLcQ/vgdZ1TqAxrtr9tftcRTeAmi7ajfIR1gqups+NN0Kf9w==
 
 https-proxy-agent@^5.0.1:
   version "5.0.1"
