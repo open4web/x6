@@ -21,7 +21,7 @@ import ListItemText from "@mui/material/ListItemText";
 import {getOrderStatus} from "./orderStatus";
 import {isOrderExpired} from "../utils/expireStore";
 import {useFetchData} from "./FetchData";
-import {getPlatformInfo} from "./payMethod";
+import {getOrderPaymentInfo} from "./payMethod";
 import {useTranslate} from 'react-admin';
 import DOMPurify from 'dompurify';
 import {formatOrderYuan, orderYuan} from '../utils/orderMoney';
@@ -494,11 +494,11 @@ const MyOrderDetail: React.FC<MyOrderDetailProps> = ({open, orderData, onClose, 
                             </Box>
                             <Box display="flex" flexDirection="column" gap={1} flex="1">
                                 {(() => {
-                                    const { name, color } = getPlatformInfo(orderData.pay.method);
+                                    const { name, color, lakala } = getOrderPaymentInfo(orderData.pay);
                                     return (
                                         <Box>
                                             <Typography>
-                                                {translate('pos.detail.pay_method')}: <Chip label={translate(`pos.source.${orderData.pay.method}`, {_: name})} sx={{backgroundColor: color, color: '#fff',}}
+                                                {translate('pos.detail.pay_method')}: <Chip label={lakala ? translate(Number(orderData.pay.method) === 8 ? 'pos.pay.lakala_qr' : 'pos.pay.lakala', {_: name}) : translate(`pos.source.${orderData.pay.method}`, {_: name})} sx={{backgroundColor: color, color: '#fff',}}
                                                                 size={"small"}/>
                                             </Typography>
                                         </Box>
