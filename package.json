@@ -15,7 +15,7 @@
         "@vitejs/plugin-react": "^2.2.0",
         "@zxing/library": "0.21.3",
         "antd": "^5.29.3",
-        "axios": "^1.21.0",
+        "axios": "^1.23.0",
         "classnames": "^2.3.2",
         "clsx": "^1.1.1",
         "date-fns": "^2.19.0",
