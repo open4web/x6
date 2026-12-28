@@ -1,111 +1,159 @@
-import React, { useEffect, useRef, useState } from "react";
-import { Html5Qrcode } from "html5-qrcode";
+import React, {useEffect, useRef, useState} from 'react';
+import {Button} from '@mui/material';
+import {useTranslate} from 'react-admin';
+import {createFrameDecoder} from './scannerDecoder';
+import {createWorkerDecoder} from './scannerWorkerClient';
+import {ScannerController} from './scannerController';
+import type {ScanOutcome, ScannerError, ScannerState} from './scannerController';
 
-interface QRScannerProps {
-    onScanSuccess: (code: string) => void;
-    onScanLimitReached?: () => void;
+export interface QRScannerProps {
+    onScanSuccess: (code: string) => ScanOutcome | Promise<ScanOutcome>;
+    validate?: (code: string) => boolean;
+    paymentOnly?: boolean;
+    onClose?: () => void;
+    onResumePending?: () => void;
 }
 
-const QRScanner: React.FC<QRScannerProps> = ({ onScanSuccess, onScanLimitReached }) => {
-    const qrCodeRegionId = "qr-code-region";
-    const scanLimit = 100;
-    const [scanCount, setScanCount] = useState(0);
-
-    const scannerRef = useRef<Html5Qrcode | null>(null);
-    const isMountedRef = useRef(true);
+const QRScanner: React.FC<QRScannerProps> = ({onScanSuccess, validate, paymentOnly, onClose, onResumePending}) => {
+    const translate = useTranslate();
+    const videoRef = useRef<HTMLVideoElement | null>(null);
+    const controllerRef = useRef<ScannerController | null>(null);
+    const callbacks = useRef({onScanSuccess, validate, onClose});
+    callbacks.current = {onScanSuccess, validate, onClose};
+    const [session, setSession] = useState(0);
+    const [state, setState] = useState<ScannerState>('starting');
+    const [error, setError] = useState<ScannerError | undefined>();
+    const [invalid, setInvalid] = useState(false);
 
     useEffect(() => {
-        isMountedRef.current = true;
+        const video = videoRef.current;
+        if (!video) return;
+        const canvas = document.createElement('canvas');
+        const context = canvas.getContext('2d', {willReadFrequently: true});
 
-        const html5QrCode = new Html5Qrcode(qrCodeRegionId);
-        scannerRef.current = html5QrCode;
-
-        const config = { fps: 5, qrbox: { width: 250, height: 250 } };
-
-        const handleScanSuccess = (decodedText: string) => {
-            if (!isMountedRef.current) return;
-            console.log(`Scanned Code: ${decodedText}`);
-            setScanCount((prev) => prev + 1);
-            stopScanner(); // 扫描成功后停止
-            onScanSuccess(decodedText);
-        };
-
-        const handleScanError = (error: any) => {
-            if (!isMountedRef.current) return;
-            setScanCount((prev) => {
-                const newCount = prev + 1;
-                if (newCount >= scanLimit) {
-                    stopScanner();
-                    if (onScanLimitReached) onScanLimitReached();
-                }
-                return newCount;
-            });
-        };
-
-        const stopScanner = async () => {
-            if (!scannerRef.current) return;
-            try {
-                // 检查是否正在扫描（可选，但调用 stop 总是安全）
-                await scannerRef.current.stop();
-                console.warn("Scanner stopped.");
-            } catch (error) {
-                console.error("Error stopping scanner:", error);
-                // 若停止失败，尝试强制清除视频流（低级操作）
-                const videoElement = document.querySelector(`#${qrCodeRegionId} video`);
-                if (videoElement && (videoElement as any).srcObject) {
-                    const stream = (videoElement as any).srcObject as MediaStream;
-                    stream.getTracks().forEach(track => track.stop());
-                    (videoElement as any).srcObject = null;
-                }
-            } finally {
-                scannerRef.current = null;
-            }
-        };
-
-        const startScanner = async () => {
-            try {
-                await html5QrCode.start(
-                    { facingMode: "environment" },
-                    config,
-                    handleScanSuccess,
-                    handleScanError
-                );
-            } catch (error) {
-                console.error("Error starting scanner:", error);
-                if (isMountedRef.current) {
-                    // 启动失败，主动停止并清理
-                    await stopScanner();
-                }
-            }
-        };
-
-        startScanner();
+        const workerDecoder = createWorkerDecoder();
+        const controller = new ScannerController({
+            decoder: createFrameDecoder((window as any).BarcodeDetector, workerDecoder),
+            paymentOnly,
+            validate: code => !callbacks.current.validate || callbacks.current.validate(code),
+            onDetected: code => callbacks.current.onScanSuccess(code),
+            onState: (next, nextError) => {
+                setState(next);
+                setError(nextError);
+            },
+            onInvalid: setInvalid,
+            io: {
+                openCamera: async () => {
+                    if (!context || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+                        const err = new Error('Camera is not supported');
+                        err.name = 'UnsupportedError';
+                        throw err;
+                    }
+                    return navigator.mediaDevices.getUserMedia({
+                        audio: false,
+                        video: {
+                            facingMode: {ideal: 'environment'},
+                            width: {ideal: 1280},
+                            height: {ideal: 720},
+                        },
+                    });
+                },
+                attach: async stream => {
+                    video.muted = true;
+                    video.playsInline = true;
+                    video.srcObject = stream;
+                    await video.play();
+                },
+                detach: stream => {
+                    if (video.srcObject === stream) {
+                        video.pause();
+                        video.srcObject = null;
+                    }
+                },
+                capture: () => {
+                    if (!context || video.readyState < 2 || !video.videoWidth || !video.videoHeight) {
+                        return null;
+                    }
+                    const scale = Math.min(1, 1280 / Math.max(video.videoWidth, video.videoHeight));
+                    const width = Math.max(1, Math.round(video.videoWidth * scale));
+                    const height = Math.max(1, Math.round(video.videoHeight * scale));
+                    if (canvas.width !== width) canvas.width = width;
+                    if (canvas.height !== height) canvas.height = height;
+                    context.drawImage(video, 0, 0, width, height);
+                    const image = context.getImageData(0, 0, width, height);
+                    return {width, height, data: image.data, source: canvas};
+                },
+            },
+        });
+        controllerRef.current = controller;
+        setState('starting');
+        setError(undefined);
+        setInvalid(false);
+        void controller.start();
 
         return () => {
-            isMountedRef.current = false;
-            // 组件卸载时强制停止摄像头
-            if (scannerRef.current) {
-                // 不等待异步结果，直接尽力停止
-                scannerRef.current.stop().catch(err => {
-                    console.warn("Async stop failed, fallback to manual cleanup", err);
-                    // 降级：手动清除视频流
-                    const videoElement = document.querySelector(`#${qrCodeRegionId} video`);
-                    if (videoElement && (videoElement as any).srcObject) {
-                        const stream = (videoElement as any).srcObject as MediaStream;
-                        stream.getTracks().forEach(track => track.stop());
-                        (videoElement as any).srcObject = null;
-                    }
-                });
-                scannerRef.current = null;
-            }
+            controller.dispose();
+            workerDecoder.dispose();
+            if (controllerRef.current === controller) controllerRef.current = null;
         };
-    }, [onScanSuccess, onScanLimitReached]);
+    }, [session]);
 
+    const close = () => {
+        controllerRef.current?.close();
+        callbacks.current.onClose?.();
+    };
+
+    let message = translate('pos.pay.camera_hint');
+    if (state === 'starting') message = translate('pos.pay.camera_starting');
+    else if (state === 'processing') message = translate('pos.pay.camera_processing');
+    else if (state === 'locked') message = translate('pos.pay.camera_done');
+    else if (state === 'pending') message = translate('pos.pay.paying');
+    else if (state === 'closed') message = translate('pos.pay.camera_closed');
+    else if (state === 'error') {
+        message = error === 'denied'
+            ? translate('pos.pay.camera_denied')
+            : error === 'unsupported'
+                ? translate('pos.pay.camera_unsupported')
+                : translate('pos.pay.camera_unavailable');
+    } else if (invalid) {
+        message = translate('pos.pay.camera_invalid');
+    }
+
+    const active = state === 'starting' || state === 'scanning';
     return (
-        <div>
-            <h2>Scan QR Code</h2>
-            <div id={qrCodeRegionId} style={{ width: "100%", maxWidth: "400px", margin: "auto" }}></div>
-            <p>Scan Attempts: {scanCount}/{scanLimit}</p>
+        <div style={{width: '100%', maxWidth: 640, margin: 'auto', textAlign: 'center'}}>
+            <div style={{position: 'relative', background: '#111', borderRadius: 8, overflow: 'hidden'}}>
+                <video
+                    ref={videoRef}
+                    autoPlay
+                    muted
+                    playsInline
+                    style={{display: active ? 'block' : 'none', width: '100%', maxHeight: 480, objectFit: 'contain'}}
+                />
+                {state === 'scanning' && (
+                    <div
+                        aria-hidden="true"
+                        style={{
+                            position: 'absolute', top: '15%', bottom: '15%', left: '5%', right: '5%',
+                            border: '2px solid rgba(255,255,255,0.85)', borderRadius: 8, pointerEvents: 'none',
+                        }}
+                    />
+                )}
+            </div>
+            <p role={state === 'error' ? 'alert' : 'status'} aria-live="polite">{message}</p>
+            {active && (
+                <Button variant="outlined" onClick={close}>
+                    {translate('pos.pay.camera_close')}
+                </Button>
+            )}
+            {(state === 'closed' || state === 'error' || (state === 'pending' && onResumePending)) && (
+                <Button variant="outlined" onClick={() => {
+                    if (state === 'pending') onResumePending?.();
+                    setSession(s => s + 1);
+                }}>
+                    {translate('pos.pay.camera_restart')}
+                </Button>
+            )}
         </div>
     );
 };
