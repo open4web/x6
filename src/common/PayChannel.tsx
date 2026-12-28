@@ -4,6 +4,8 @@ import {Box, Button, Tab, Tabs, Typography} from "@mui/material";
 import {toast} from "react-toastify";
 import QRCode from "qrcode";
 import LazyQRScanner from "./LazyQRScanner";
+import {isPaymentCode} from "./paymentCode";
+import type {ScanOutcome} from "./scannerController";
 import {useFetchData} from "./FetchData";
 import {usePosChrome, usePosSession} from "../dataProvider/MyCartProvider";
 import {ChannelType} from "./types";
@@ -94,7 +96,8 @@ export default function PayChannel({setCart, price, setOpen, orderID, at, offers
     const [code, setCode] = React.useState('');
     const [verified, setVerified] = React.useState(false);
     const [cash, setCash] = React.useState(currentKey === 'cash');
-    const [isScanning, setIsScanning] = React.useState(true);
+    const cameraPayment = useRef<'idle' | 'processing' | 'done' | 'pending'>('idle');
+    const activePayments = useRef(0);
     const [isWeChatTab, setIsWeChatTab] = useState(true); // 是否启用扫码枪逻辑
     const {fetchData, alertComponent} = useFetchData();
     const finished = useRef(false);
@@ -181,7 +184,6 @@ export default function PayChannel({setCart, price, setOpen, orderID, at, offers
 
     React.useEffect(() => {
         setIsWeChatTab(currentKey === 'auto');
-        setIsScanning(currentKey === 'scan' || currentKey === 'lakala');
         setCash(currentKey === 'cash');
     }, [currentKey]);
 
@@ -214,11 +216,9 @@ export default function PayChannel({setCart, price, setOpen, orderID, at, offers
         return price;
     };
 
-    const submitPay = async (scannedCode: string) => {
-
-        // if (payingRef.current) return;
-        // payingRef.current = true;
-
+    const submitPay = async (scannedCode: string): Promise<ScanOutcome> => {
+        let paid = false;
+        activePayments.current++;
         try {
             const due = await ensureLocked();
             await fetchData('/v1/pay/scan/pay', () => {
@@ -230,12 +230,15 @@ export default function PayChannel({setCart, price, setOpen, orderID, at, offers
                 at: storeId,
                 code: scannedCode,
             });
+            paid = true;
             await finishPaid();
+            return true;
 
         } catch {
             toast.error(translate('pos.pay.failed'));
+            return paid;
         } finally {
-            // payingRef.current = false;
+            activePayments.current--;
         }
     };
 
@@ -298,7 +301,9 @@ export default function PayChannel({setCart, price, setOpen, orderID, at, offers
         return () => clearInterval(interval);
     }, [isWeChatTab, currentKey]);
 
-    const submitLakala = async (scannedCode: string) => {
+    const submitLakala = async (scannedCode: string): Promise<ScanOutcome> => {
+        let paid = false;
+        activePayments.current++;
         try {
             const due = await ensureLocked();
             const body = await fetchData('/v1/pay/scan/pay', () => {
@@ -311,17 +316,33 @@ export default function PayChannel({setCart, price, setOpen, orderID, at, offers
                 code: scannedCode,
             }, true);
             if (body?.result_code === 'PAY_SUCCESS') {
+                paid = true;
                 await finishPaid();
-                return;
+                return true;
             }
             if (body?.result_code === 'PAYING') {
                 toast.info(translate('pos.pay.paying'));
-                return;
+                return 'pending';
             }
             toast.error(translate('pos.pay.failed'));
+            return false;
         } catch {
             toast.error(translate('pos.pay.failed'));
+            return paid;
+        } finally {
+            activePayments.current--;
         }
+    };
+
+    const submitCameraPayment = async (scannedCode: string, lakala: boolean): Promise<ScanOutcome> => {
+        if (finished.current || cameraPayment.current === 'done') return true;
+        if (cameraPayment.current !== 'idle') return 'pending';
+        // A handheld scanner payment is already in flight.
+        if (activePayments.current > 0) return false;
+        cameraPayment.current = 'processing';
+        const result = lakala ? await submitLakala(scannedCode) : await submitPay(scannedCode);
+        cameraPayment.current = result === false ? 'idle' : result === 'pending' ? 'pending' : 'done';
+        return result;
     };
 
     const submitLakalaRef = useRef(submitLakala);
@@ -341,7 +362,7 @@ export default function PayChannel({setCart, price, setOpen, orderID, at, offers
             const next = buf;
             buf = '';
             setCode('');
-            if (next) {
+            if (next && cameraPayment.current === 'idle') {
                 void submitLakalaRef.current(next);
             }
         };
@@ -537,35 +558,14 @@ export default function PayChannel({setCart, price, setOpen, orderID, at, offers
                     {(tab.key === 'auto' || tab.key === 'lakala') && (
                         <PayCodeDisplay value={code} verified={verified} onReset={handleResetInput} />
                     )}
-                    {tab.key === 'lakala' && (
+                    {(tab.key === 'lakala' || tab.key === 'scan') && (
                         <LazyQRScanner
-                            onScanSuccess={(scannedCode: string) => {
-                                if (isScanning) {
-                                    setIsScanning(false);
-                                    submitLakala(scannedCode).finally(() => setIsScanning(true));
-                                }
-                            }}
-                            onScanLimitReached={() => {
-                                toast.warning(translate('pos.pay.scan_limit'), {
-                                    position: 'top-center',
-                                    autoClose: 5000,
-                                });
-                            }}
-                        />
-                    )}
-                    {tab.key === 'scan' && (
-                        <LazyQRScanner
-                            onScanSuccess={(scannedCode: string) => {
-                                if (isScanning) {
-                                    setIsScanning(false);
-                                    submitPay(scannedCode).finally(() => setIsScanning(true));
-                                }
-                            }}
-                            onScanLimitReached={() => {
-                                toast.warning(translate('pos.pay.scan_limit'), {
-                                    position: 'top-center',
-                                    autoClose: 5000,
-                                });
+                            key={tab.key}
+                            validate={isPaymentCode}
+                            paymentOnly
+                            onScanSuccess={(scannedCode: string) => submitCameraPayment(scannedCode, tab.key === 'lakala')}
+                            onResumePending={() => {
+                                if (cameraPayment.current === 'pending') cameraPayment.current = 'idle';
                             }}
                         />
                     )}
